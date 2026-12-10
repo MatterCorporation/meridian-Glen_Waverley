@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian by Matter · Exploded View</title>
+<meta name="description" content="An interactive exploded view of one street as Meridian sees it, in three layers: underground stormwater pits and pipes, above-ground bridges and lighting poles, and AI video from pole tops and a water tower. Drag to turn, scroll to pull the layers apart, and move a slider through 64 WeatherNext 3 ensemble members to see each layer respond. Illustrative sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Matter Water brand: Light Blue #3E8DD6, Dark Blue #175787, accent #F288DE, Poppins */
+:root{color-scheme:light;--bg:#081B2C;--ink:#0E2A44;--ink2:#4A6580;--ink3:#7F95AB;--rule:#E3EAF2;--card:#fff;--light:#3E8DD6;--dark:#175787;--pink:#F288DE;--video:#D45BBE;--red:#E5484D;--blue:#3E8DD6;--amber:#E39B2C;--soft:#9DB7D1}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+body{font-family:"Poppins",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-size:13.5px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0;perspective:2600px;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
+ background:radial-gradient(900px 600px at 18% 8%,rgba(23,87,135,.75),transparent 60%),radial-gradient(800px 500px at 90% 100%,rgba(62,141,214,.28),transparent 60%),radial-gradient(500px 300px at 70% 20%,rgba(242,136,222,.10),transparent 70%),var(--bg)}
+#stage::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(157,183,209,.10) 1px,transparent 1.2px);background-size:26px 26px;pointer-events:none}
+#stage.turning{cursor:grabbing}
+#page{position:absolute;left:50%;top:50%;width:1200px;height:700px;margin:-350px 0 0 -600px;transform-style:preserve-3d;will-change:transform;--e:0;--gap:0px;--yaw:0deg;--tilt:0deg}
+#sheet{position:absolute;inset:0;background:linear-gradient(160deg,#123A5C,#0C2640);border-radius:20px;box-shadow:0 0 0 1px rgba(157,183,209,.14),0 30px 60px -24px rgba(0,0,0,.6)}
+#sheet .basemap{position:absolute;left:20px;top:20px;width:660px;height:660px;border-radius:6px;background:#0F3150;background-image:radial-gradient(rgba(157,183,209,.16) 1px,transparent 1.2px);background-size:22px 22px}
+#shadow{position:absolute;left:30px;top:40px;width:640px;height:640px;background:rgba(0,0,0,.7);filter:blur(24px);opacity:calc(var(--e)*.4);transform:translateZ(.05px);pointer-events:none}
+#map{position:absolute;left:20px;top:20px;width:660px;height:660px;transform-style:preserve-3d}
+.layer{position:absolute;inset:0;transform-style:preserve-3d}
+.layer>svg{position:absolute;inset:0;width:660px;height:660px;overflow:visible;transition:opacity .3s}
+.layer text{font-family:"IBM Plex Mono",monospace;font-size:9.5px;fill:rgba(14,42,68,.72);text-anchor:middle;dominant-baseline:central}
+.layer.dim>svg,.layer.dim>.pin,.layer.dim>.ltag,.layer.dim .post i{opacity:.08}
+.layer.dim>.pin{pointer-events:none}
+.ltag{position:absolute;left:10px;top:650px;transform-origin:0 100%;transform:translateY(-100%) rotateZ(calc(var(--yaw)*-1)) rotateX(calc(var(--tilt)*-1));padding:5px 11px 6px;border-radius:999px;background:var(--light);color:#fff;font:500 11px/1.2 "Poppins",sans-serif;letter-spacing:.02em;white-space:nowrap;opacity:calc(var(--e)*1.6 - .5);pointer-events:none;transition:opacity .3s;box-shadow:0 6px 16px -6px rgba(62,141,214,.8)}
+.ltag b{font-family:"IBM Plex Mono",monospace;font-weight:400;opacity:.75;margin-right:6px}
+
+/* things that stand up out of a layer: poles, and the dashed drops from grate to pit */
+.post{position:absolute;width:0;height:var(--gap);transform-origin:0 0;transform:rotateX(90deg);transform-style:preserve-3d;pointer-events:none}
+.post.down{transform:rotateX(-90deg)}
+.post.lamp{height:calc(var(--e)*62px)}
+.post i{position:absolute;left:-1px;top:0;width:2px;height:100%;background:#C9D9E8;transition:opacity .3s}
+.post i+i{transform:rotateY(90deg)}
+.post.down i{background:repeating-linear-gradient(to bottom,#6FB2EE 0 5px,transparent 5px 10px);width:1.6px;left:-.8px}
+.post.tower i{width:7px;left:-3.5px;background:#7F95AB}
+
+.pin{position:absolute;left:0;top:0;appearance:none;border:0;background:none;padding:0 0 9px;margin:0;font:inherit;color:var(--ink);cursor:pointer;white-space:nowrap;transform-origin:50% 100%;transform:translate(-50%,-100%) rotateZ(calc(var(--yaw)*-1)) rotateX(calc(var(--tilt)*-1));transition:opacity .3s}
+.pin span{display:flex;align-items:baseline;gap:7px;background:#fff;border-radius:9px;padding:4px 10px 5px;box-shadow:0 0 0 1px rgba(14,42,68,.12),0 6px 14px -6px rgba(8,27,44,.5)}
+.pin em{font-family:"Poppins",sans-serif;font-style:normal;font-weight:600;font-size:13px;line-height:1.2}
+.pin small{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--ink2)}
+.pin::after{content:"";position:absolute;left:50%;bottom:4px;width:9px;height:9px;margin-left:-4.5px;background:#fff;transform:rotate(45deg);box-shadow:1px 1px 0 0 rgba(14,42,68,.12)}
+.pin.hot span,.pin:hover span,.pin:focus-visible span{background:var(--dark);color:#fff}
+.pin.hot small,.pin:hover small,.pin:focus-visible small{color:#BFD6EC}
+.pin.hot::after,.pin:hover::after,.pin:focus-visible::after{background:var(--dark)}
+.pin:focus{outline:none}
+
+/* underground */
+.u-sheet{fill:#CFDDEB;stroke:rgba(14,42,68,.18)}
+.pipe{fill:none;stroke:#2C78C0;stroke-linecap:round}
+.flow{fill:none;stroke:#fff;stroke-opacity:.85;stroke-linecap:round;stroke-dasharray:2 14;animation:flow var(--fd,2.4s) linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.ghost{fill:none;stroke:rgba(255,255,255,.55);stroke-width:26;stroke-linecap:round}
+.pit rect.box{fill:#fff;stroke:var(--dark);stroke-width:1.5}
+.pit circle{fill:var(--ink)}
+/* above ground */
+.g-sheet{fill:#EEF3F8;fill-opacity:calc(.95 - var(--e)*.18);stroke:rgba(14,42,68,.2)}
+.bank{fill:none;stroke:#CFE3D3;stroke-linecap:round;stroke-opacity:.9}
+.creek{fill:none;stroke:#7DB6E8;stroke-linecap:round;transition:stroke-width .25s}
+.block{fill:#DCE5EE;stroke:#C3D0DD}
+.road{fill:#fff;stroke:#CFDAE5}
+.dash{stroke:#CFDAE5;stroke-width:1.4;stroke-dasharray:8 9;fill:none}
+.deck{fill:#fff;stroke:var(--ink);stroke-width:1.2}
+.rail{stroke:var(--ink);stroke-width:2.2}
+.grate{fill:#4A6580}
+.halo{fill:rgba(246,205,110,.5)}
+.base{fill:var(--ink)}
+.pond{fill:rgba(62,141,214,.55);transition:opacity .25s}
+/* AI video */
+.v-sheet{fill:rgba(62,141,214,.05);stroke:#7F95AB;stroke-dasharray:5 5;opacity:calc(var(--e)*1.4)}
+.cone{fill:rgba(212,91,190,.14);stroke:rgba(212,91,190,.8)}
+.cam{fill:var(--video);stroke:#fff;stroke-width:2}
+.zone rect.z{fill:rgba(62,141,214,.05);stroke:#7F95AB;stroke-width:1.2;stroke-dasharray:4 4;transition:all .2s}
+.zone .lab{opacity:0;transition:opacity .2s}
+.zone .lab rect{fill:var(--red)}
+.zone .lab text{fill:#fff;font-size:9.5px;text-anchor:start}
+.zone.on rect.z{fill:rgba(229,72,77,.12);stroke:var(--red);stroke-width:1.8;stroke-dasharray:none}
+.zone.on .lab{opacity:1}
+
+#side{position:absolute;left:700px;top:20px;width:480px;height:660px;display:flex;flex-direction:column;gap:12px;transform-style:preserve-3d;transform-origin:50% 100%;transform:rotateX(calc(var(--tilt)*-.6))}
+.slot{position:relative;background:var(--card);border-radius:14px;padding:13px 18px;box-shadow:inset 0 0 0 1px var(--rule),0 calc(var(--e)*18px) calc(var(--e)*30px) calc(var(--e)*-8px) rgba(0,0,0,.45);user-select:text;-webkit-user-select:text}
+.eyebrow{font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+</style>
+<div id="stage">
+ <div id="page">
+  <div id="sheet"><div class="basemap"></div></div>
+  <div id="shadow"></div>
+  <div id="map">
+    <div class="layer" id="L-under" data-layer="under"><svg viewBox="0 0 660 660" role="img" aria-label="Underground layer: stormwater pits and pipes"></svg><div class="ltag"><b>01</b>Underground</div></div>
+    <div class="layer" id="L-ground" data-layer="ground"><svg viewBox="0 0 660 660" role="img" aria-label="Above-ground layer: roads, a bridge and lighting poles"></svg><div class="ltag"><b>02</b>Above ground</div></div>
+    <div class="layer" id="L-video" data-layer="video"><svg viewBox="0 0 660 660" role="img" aria-label="AI video layer: camera views and watch zones"></svg><div class="ltag"><b>03</b>AI video</div></div>
+  </div>
+
+  <aside id="side">
+<style>
+.brand{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 7px;color:var(--ink2);font-size:13px}
+.brand .logo{display:block;height:30px;width:auto;flex:none;margin:-4px 0 -4px -6px}
+.brand .by{display:flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--rule);font-size:11.5px;color:var(--ink3);text-decoration:none}
+.brand .by img{display:block;height:14px;width:auto}
+.brand .meta{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--ink3)}
+#title{display:block;width:100%;margin:4px 0 4px -8px;padding:2px 8px 3px;border:0;border-radius:8px;background:transparent;font:600 24px/1.25 "Poppins",sans-serif;letter-spacing:-.01em;color:var(--ink);caret-color:var(--light)}
+#title:hover{background:#F2F6FA}
+#title:focus{outline:none;background:#F2F6FA;box-shadow:0 0 0 1.5px rgba(62,141,214,.5)}
+#c-title{padding-bottom:13px}
+#c-title p{margin:0;color:var(--ink2)}
+</style>
+    <section class="slot" id="c-title">
+      <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 565 121" class="logo" role="img" aria-label="Meridian"><rect x="24.00" y="30.00" width="68.00" height="14.0" rx="3.5" fill="#34CFD0"/><rect x="24.00" y="56.50" width="48.96" height="14.0" rx="3.5" fill="#1499BE"/><rect x="24.00" y="83.00" width="29.92" height="14.0" rx="3.5" fill="#0E7FB8"/><path d="M213.45 91.7 221.45 94.4V97.0H194.5V94.4L202.5 91.85L198.75 39.099999999999994L174.55 97.65H168.3L143.8 39.5L140.6 91.7L148.6 94.4V97.0H126.65V94.4L134.65 91.7L138.75 35.05L130.25 32.0V29.39999999999999H151.5L174.2 84.1L196.85000000000002 29.39999999999999H217.15V32.0L209.15 34.75Z M248.8 51.65Q254.45000000000002 51.65 258.375 54.05Q262.3 56.449999999999996 264.525 61.05Q266.75 65.65 267.2 72.25H237.0Q237.0 72.4 237.0 72.6Q237.0 78.35 239.075 82.32499999999999Q241.15 86.3 245.0 88.4Q248.85000000000002 90.5 254.10000000000002 90.5Q256.3 90.5 258.32500000000005 90.025Q260.35 89.55 262.3 88.625Q264.25 87.7 266.1 86.4L267.25 88.75Q264.5 91.75 261.575 93.85Q258.65 95.95 255.5 97.025Q252.35000000000002 98.1 248.9 98.1Q242.5 98.1 237.65 95.225Q232.8 92.35 230.075 87.25Q227.35 82.15 227.35 75.55Q227.35 68.85 229.925 63.425Q232.5 58.0 237.3 54.825Q242.1 51.65 248.8 51.65ZM237.3 67.95 256.8 67.2Q256.5 64.35 255.70000000000002 62.25Q254.65 59.449999999999996 252.75 57.974999999999994Q250.85000000000002 56.5 248.0 56.5Q244.70000000000002 56.5 242.22500000000002 58.224999999999994Q239.75 59.949999999999996 238.4 63.5Q237.65 65.45 237.3 67.95Z M306.9 52.0Q309.65 52.0 310.95 53.425Q312.25 54.849999999999994 312.25 57.099999999999994Q312.25 59.85 310.675 61.4Q309.1 62.949999999999996 306.8 62.949999999999996Q305.2 62.949999999999996 303.79999999999995 62.574999999999996Q302.4 62.199999999999996 300.975 61.849999999999994Q299.55 61.5 297.9 61.5Q296.75 61.5 295.45 61.775Q294.15 62.05 292.95 62.6Q292.55 62.8 292.2 63.0V92.1L299.95 94.6V97.0H275.05V94.6L282.35 92.2V62.949999999999996Q281.65 62.199999999999996 280.575 61.525Q279.5 60.85 278.1 60.15Q276.7 59.449999999999996 274.95 58.75V57.099999999999994L289.6 51.65H291.0L292.0 59.8Q293.6 58.449999999999996 295.05 57.4Q297.6 55.5 299.725 54.325Q301.85 53.15 303.625 52.575Q305.4 52.0 306.9 52.0Z M329.5 38.849999999999994Q326.3 38.849999999999994 324.35 36.949999999999996Q322.40000000000003 35.05 322.40000000000003 32.099999999999994Q322.40000000000003 29.14999999999999 324.35 27.27499999999999Q326.3 25.39999999999999 329.5 25.39999999999999Q332.65000000000003 25.39999999999999 334.6 27.27499999999999Q336.55 29.14999999999999 336.55 32.099999999999994Q336.55 35.05 334.6 36.949999999999996Q332.65000000000003 38.849999999999994 329.5 38.849999999999994ZM335.35 51.65 334.90000000000003 61.1V92.2L342.20000000000005 94.6V97.0H317.75V94.6L325.0 92.2V62.25Q324.45000000000005 61.6 323.25 60.825Q322.05 60.05 320.57500000000005 59.275Q319.1 58.5 317.6 57.949999999999996V56.0L333.65000000000003 51.65Z M384.30000000000007 92.1Q382.15000000000003 93.45 380.45000000000005 94.45Q377.80000000000007 95.95 375.85 96.725Q373.90000000000003 97.5 372.27500000000003 97.8Q370.65000000000003 98.1 368.95000000000005 98.1Q362.50000000000006 98.1 358.1 95.44999999999999Q353.70000000000005 92.8 351.45000000000005 88.05Q349.20000000000005 83.3 349.20000000000005 77.05Q349.20000000000005 71.05 351.20000000000005 66.35Q353.20000000000005 61.65 356.67500000000007 58.375Q360.15000000000003 55.099999999999994 364.6 53.375Q369.05000000000007 51.65 374.05000000000007 51.65Q376.75000000000006 51.65 379.20000000000005 52.05Q381.50000000000006 52.449999999999996 383.90000000000003 53.25V35.65Q383.25000000000006 34.949999999999996 382.12500000000006 34.25Q381.00000000000006 33.55 379.57500000000005 32.849999999999994Q378.15000000000003 32.14999999999999 376.6 31.5V29.700000000000003L393.00000000000006 25.39999999999999H394.40000000000003L393.75000000000006 34.699999999999996V88.7Q394.25000000000006 89.15 395.05000000000007 89.7Q395.85 90.25 396.82500000000005 90.75Q397.80000000000007 91.25 398.7750000000001 91.65Q399.75000000000006 92.05 400.6 92.25V94.05L386.70000000000005 97.95H385.35ZM383.90000000000003 66.5Q383.90000000000003 62.199999999999996 381.25 59.449999999999996Q378.6 56.699999999999996 373.20000000000005 56.699999999999996Q369.00000000000006 56.699999999999996 366.0250000000001 58.775Q363.05000000000007 60.85 361.5250000000001 64.825Q360.00000000000006 68.8 360.00000000000006 74.45Q360.00000000000006 80.05 361.6500000000001 83.8Q363.30000000000007 87.55 366.32500000000005 89.44999999999999Q369.35 91.35 373.40000000000003 91.35Q376.90000000000003 91.35 380.25000000000006 90.3Q382.1 89.7 383.90000000000003 88.8Z M418.25 38.849999999999994Q415.05 38.849999999999994 413.1 36.949999999999996Q411.15000000000003 35.05 411.15000000000003 32.099999999999994Q411.15000000000003 29.14999999999999 413.1 27.27499999999999Q415.05 25.39999999999999 418.25 25.39999999999999Q421.40000000000003 25.39999999999999 423.35 27.27499999999999Q425.3 29.14999999999999 425.3 32.099999999999994Q425.3 35.05 423.35 36.949999999999996Q421.40000000000003 38.849999999999994 418.25 38.849999999999994ZM424.1 51.65 423.65000000000003 61.1V92.2L430.95000000000005 94.6V97.0H406.5V94.6L413.75 92.2V62.25Q413.20000000000005 61.6 412.0 60.825Q410.8 60.05 409.32500000000005 59.275Q407.85 58.5 406.35 57.949999999999996V56.0L422.40000000000003 51.65Z M463.1 69.65V65.05Q463.1 61.3 461.25 59.199999999999996Q459.40000000000003 57.099999999999994 455.00000000000006 57.099999999999994Q453.25000000000006 57.099999999999994 451.35 57.5Q450.6 57.65 449.90000000000003 57.849999999999994Q449.75000000000006 58.599999999999994 449.65000000000003 59.25Q449.30000000000007 60.8 448.9000000000001 61.925Q448.50000000000006 63.05 447.95000000000005 63.8Q447.15000000000003 64.85 445.82500000000005 65.32499999999999Q444.50000000000006 65.8 442.95000000000005 65.8Q441.00000000000006 65.8 439.9000000000001 64.975Q438.80000000000007 64.15 438.80000000000007 62.85Q438.80000000000007 61.1 440.475 59.2Q442.15000000000003 57.3 445.0 55.65Q447.85 54.0 451.45000000000005 52.974999999999994Q455.05000000000007 51.949999999999996 458.95000000000005 51.949999999999996Q464.1 51.949999999999996 467.20000000000005 53.5Q470.30000000000007 55.05 471.6500000000001 57.925Q473.00000000000006 60.8 473.00000000000006 64.85V87.45Q473.00000000000006 88.95 473.45000000000005 89.95Q473.90000000000003 90.95 474.77500000000003 91.45Q475.65000000000003 91.95 476.95000000000005 91.95Q478.05000000000007 91.95 479.30000000000007 91.575Q480.55000000000007 91.2 481.80000000000007 90.5V93.5Q479.50000000000006 95.7 476.92500000000007 96.85Q474.35 98.0 472.05000000000007 98.0Q469.25000000000006 98.0 467.30000000000007 96.8Q465.35 95.6 464.40000000000003 93.25Q463.55000000000007 91.3 463.35 88.7Q462.55000000000007 91.2 461.1 93.1Q459.20000000000005 95.5 456.55000000000007 96.8Q453.90000000000003 98.1 450.70000000000005 98.1Q445.1 98.1 441.67500000000007 95.15Q438.25000000000006 92.2 438.25000000000006 86.55Q438.25000000000006 83.6 439.42500000000007 81.19999999999999Q440.6 78.8 443.65000000000003 76.69999999999999Q446.70000000000005 74.6 452.20000000000005 72.7Q456.65000000000003 71.15 463.1 69.65ZM463.1 73.95Q459.65000000000003 74.75 457.20000000000005 75.6Q453.6 76.85 451.625 78.19999999999999Q449.65000000000003 79.55 448.92500000000007 81.07499999999999Q448.20000000000005 82.6 448.20000000000005 84.5Q448.20000000000005 87.85 450.05000000000007 89.55Q451.90000000000003 91.25 454.85 91.25Q457.15000000000003 91.25 459.02500000000003 90.15Q460.90000000000003 89.05 462.0 87.275Q463.1 85.5 463.1 83.35Z M516.3000000000001 94.6 523.3000000000001 92.3V68.3Q523.3000000000001 65.65 522.2750000000001 63.825Q521.25 62.0 519.125 61.05Q517.0 60.1 513.85 60.1Q510.25 60.1 507.1 61.25Q504.6 62.199999999999996 503.05 63.449999999999996V92.3L510.05 94.6V97.0H485.90000000000003V94.6L493.20000000000005 92.2V62.949999999999996Q492.3 61.949999999999996 490.6 60.974999999999994Q488.90000000000003 60.0 485.8 58.75V57.099999999999994L499.55 51.65H500.95000000000005L502.75 60.05Q504.65000000000003 58.3 506.25 57.0Q508.75 54.949999999999996 510.975 53.77499999999999Q513.2 52.599999999999994 515.45 52.125Q517.7 51.65 520.2 51.65Q526.85 51.65 530.0250000000001 55.625Q533.2 59.6 533.2 67.9V92.2L540.5500000000001 94.6V97.0H516.3000000000001Z" fill="#04253B"/></svg><a class="by" href="https://watermatters.ai" aria-label="by Matter Water">by <img src="data:image/png;base64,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" alt="Matter"></a><span class="meta">Sample site, illustrative data</span></div>
+      <label class="eyebrow" for="title">Catchment</label>
+      <input id="title" type="text" value="Creek Road at the bridge" spellcheck="false" autocomplete="off" maxlength="34">
+      <p>One street in three layers. Move the forecast and each layer responds.</p>
+    </section>
+
+<style>
+#c-stats{padding:12px 18px 8px}
+#c-stats .nums{display:grid;grid-template-columns:repeat(3,1fr)}
+#c-stats .nums div+div{border-left:1px solid var(--rule);padding-left:16px}
+#c-stats output{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:1px;color:var(--dark)}
+#c-stats output span{font-size:13px;font-weight:500;color:var(--ink2);margin-left:3px}
+#fan{display:block;width:444px;height:70px;margin-top:8px;overflow:visible}
+#fan .m{fill:none;stroke:rgba(62,141,214,.2);stroke-width:1}
+#fan .sel{fill:none;stroke:var(--dark);stroke-width:2.2;stroke-linejoin:round}
+#fan .area{fill:rgba(62,141,214,.16)}
+#fan .deck{fill:none;stroke:var(--video);stroke-width:1.2;stroke-dasharray:3 3}
+#fan text{font:400 10px "IBM Plex Mono",monospace;fill:var(--ink3)}
+</style>
+    <section class="slot" id="c-stats">
+      <div class="nums">
+        <div><span class="eyebrow">Rain, 12 h</span><output id="s-rain"></output></div>
+        <div><span class="eyebrow">Pits over 80%</span><output id="s-pits"></output></div>
+        <div><span class="eyebrow">Freeboard</span><output id="s-free"></output></div>
+      </div>
+      <svg id="fan" viewBox="0 0 444 70" role="img" aria-label="Forecast creek level at the bridge for all 64 ensemble members, with the chosen member highlighted"></svg>
+    </section>
+
+<style>
+#c-wx .row{display:flex;align-items:baseline;justify-content:space-between}
+#member-out{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--dark)}
+#member{appearance:none;-webkit-appearance:none;display:block;width:100%;height:26px;margin:7px 0 2px;background:transparent;cursor:pointer}
+#member::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#E3F0FB,#9ACBF5 35%,#3E8DD6 70%,#175787);box-shadow:inset 0 0 0 1px rgba(14,42,68,.08)}
+#member::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#E3F0FB,#9ACBF5 35%,#3E8DD6 70%,#175787)}
+#member::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:var(--th,#3E8DD6);box-shadow:0 0 0 1.5px var(--dark),inset 0 0 0 2.5px #fff,0 3px 8px rgba(23,87,135,.4)}
+#member::-moz-range-thumb{width:19px;height:19px;border-radius:50%;background:var(--th,#3E8DD6);border:2.5px solid #fff;box-shadow:0 0 0 1.5px var(--dark)}
+#member:focus{outline:none}
+#member:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2.5px var(--dark),0 0 0 5px #9ACBF5}
+.ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3)}
+.seg{display:grid;grid-template-columns:.6fr 1.15fr 1.15fr .9fr;gap:4px;margin-top:9px;padding:3px;border-radius:999px;background:#EDF2F7}
+.seg label{position:relative;display:block;text-align:center;padding:6px 0;border-radius:999px;font-weight:500;font-size:12.5px;color:var(--ink2);cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--dark);color:#fff}
+.seg label:has(input:focus-visible){box-shadow:0 0 0 2px var(--light)}
+</style>
+    <section class="slot" id="c-wx">
+      <div class="row"><label class="eyebrow" for="member">WeatherNext 3 ensemble</label><output id="member-out" for="member"></output></div>
+      <input id="member" type="range" min="1" max="64" value="34" step="1" aria-label="Ensemble member, ranked from driest to wettest">
+      <div class="ends"><span>Driest member</span><span>Wettest member</span></div>
+      <div class="seg" role="radiogroup" aria-label="Layer shown">
+        <label><input type="radio" name="layer" value="all" checked>All</label>
+        <label><input type="radio" name="layer" value="under">Underground</label>
+        <label><input type="radio" name="layer" value="ground">Above ground</label>
+        <label><input type="radio" name="layer" value="video">AI video</label>
+      </div>
+    </section>
+
+<style>
+#c-way{flex:1;min-height:0;padding:11px 10px 4px}
+#c-way .eyebrow{padding:0 8px 3px}
+#ways{display:grid;grid-template-columns:1fr 1fr;gap:1px 6px}
+.way{appearance:none;display:grid;grid-template-columns:26px 1fr;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:10px;padding:4px 8px 5px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.way b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font-size:12px;font-weight:600}
+.way em{font-family:"Poppins",sans-serif;font-style:normal;font-weight:600;font-size:14px;line-height:1.2;display:block}
+.way small{display:block;font-size:11.5px;line-height:1.25;color:var(--ink3)}
+.way:hover,.way.hot,.way:focus-visible{background:#EEF4FA;outline:none}
+</style>
+    <section class="slot" id="c-way">
+      <div class="eyebrow">Assets</div>
+      <div id="ways"></div>
+    </section>
+  </aside>
+ </div>
+</div>
+
+<style>
+#bar{position:fixed;left:0;right:0;bottom:22px;display:flex;justify-content:center;align-items:center;pointer-events:none;z-index:3}
+#toggle{pointer-events:auto;appearance:none;border:0;border-radius:999px;padding:12px 22px 13px;min-width:206px;background:var(--light);color:#fff;font:600 14px/1 "Poppins",sans-serif;cursor:pointer;box-shadow:0 10px 24px -8px rgba(62,141,214,.9)}
+#toggle:hover{background:#2F7BC2}
+#toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#hint{font-size:12.5px;color:var(--soft);position:absolute;left:calc(50% + 122px);white-space:nowrap}
+@media (max-width:900px){#hint{display:none}}
+</style>
+<div id="bar"><button id="toggle" type="button">Take it apart</button><span id="hint">Drag to turn. Scroll to pull apart.</span></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const stage = $('#stage'), page = $('#page');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ------------------------------------------------------------ the site (illustrative)
+  const CREEK = 'M-20 430C120 400 200 330 330 300S560 200 680 110';
+  const PITS = [
+    { id: 'SP-01', x: 342, y: 60, base: .08, gain: .45 }, { id: 'SP-02', x: 342, y: 180, base: .10, gain: .58 },
+    { id: 'SP-03', x: 318, y: 400, base: .18, gain: .72 }, { id: 'SP-04', x: 318, y: 492, base: .20, gain: .82 },
+    { id: 'SP-05', x: 318, y: 600, base: .10, gain: .55 }, { id: 'SP-06', x: 80, y: 492, base: .10, gain: .80 },
+    { id: 'SP-07', x: 200, y: 492, base: .15, gain: .95 }, { id: 'SP-08', x: 460, y: 492, base: .12, gain: .82 },
+    { id: 'SP-09', x: 600, y: 492, base: .08, gain: .50 }
+  ];
+  const PIPES = [['M318 600L318 322', 9], ['M342 60L342 282', 5], ['M80 492L318 492', 5], ['M600 492L318 492', 5]];
+  const LAMPS = [[306, 80], [354, 200], [306, 560], [520, 456]];
+  const CAMS = [
+    { x: 354, y: 402, to: [326, 296], r: 150, half: 24 },
+    { x: 120, y: 456, to: [220, 486], r: 150, half: 26 },
+    { x: 575, y: 70, to: [450, 240], r: 250, half: 17, tower: true }
+  ];
+  const ZONES = [
+    { id: 'pier', x: 296, y: 262, w: 68, h: 76, text: 'Debris at pier', at: .40 },
+    { id: 'road', x: 150, y: 464, w: 100, h: 34, text: 'Water over road', at: .60 },
+    { id: 'bank', x: 410, y: 205, w: 90, h: 70, text: 'Creek out of bank', at: .78 }
+  ];
+  const DECK = 2.6;   // metres from creek bed to the underside of the bridge
+
+  // ------------------------------------------------------------ 64 ensemble members, ranked driest to wettest
+  const hash = (n) => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const MEMBERS = [];
+  for (let k = 0; k < 64; k++) {
+    const q = (k + .5) / 64, rain = 4 + 80 * Math.pow(q, 1.8), s = rain / 84;
+    const tp = .30 + .25 * hash(k * 7 + 1), w = .10 + .08 * hash(k * 7 + 2), A = 2.15 * Math.pow(s, .85);
+    const level = (t) => { const x = (t - tp) / w; return .35 + A * Math.exp(-(x < 0 ? x * x : (x / 1.8) * (x / 1.8))); };
+    MEMBERS.push({ rain, s, tp, level, peak: .35 + A });
+  }
+
+  // ------------------------------------------------------------ draw the three layers
+  const wedge = (c) => {
+    const a = Math.atan2(c.to[1] - c.y, c.to[0] - c.x), h = c.half * Math.PI / 180;
+    const p = (t) => (c.x + c.r * Math.cos(t)).toFixed(1) + ' ' + (c.y + c.r * Math.sin(t)).toFixed(1);
+    return `M${c.x} ${c.y}L${p(a - h)}A${c.r} ${c.r} 0 0 1 ${p(a + h)}Z`;
+  };
+  $('#L-under svg').innerHTML =
+    '<rect class="u-sheet" width="660" height="660" rx="3"/>' +
+    `<clipPath id="clipU"><rect width="660" height="660" rx="3"/></clipPath><path class="ghost" clip-path="url(#clipU)" d="${CREEK}"/>` +
+    PIPES.map(([d, w]) => `<path class="pipe" d="${d}" stroke-width="${w}"/><path class="flow" d="${d}" stroke-width="${Math.max(1.6, w * .28)}"/>`).join('') +
+    '<path d="M310 322h16l-8 -10zM334 282h16l-8 10z" fill="#175787"/>' +
+    '<text x="372" y="312" style="text-anchor:start">outfalls</text><text x="296" y="445" transform="rotate(-90 296 445)">TRUNK MAIN 900</text>' +
+    PITS.map((p) => `<g class="pit" data-pit="${p.id}"><rect class="box" x="${p.x - 10}" y="${p.y - 10}" width="20" height="20" rx="2"/><rect class="lv" x="${p.x - 8}" width="16" rx="1"/><circle cx="${p.x + 10}" cy="${p.y - 10}" r="2.6"/><text x="${p.x}" y="${p.y + 19}" style="font-size:8.5px">${p.id}</text></g>`).join('');
+
+  $('#L-ground svg').innerHTML =
+    '<rect class="g-sheet" width="660" height="660" rx="3"/>' +
+    `<clipPath id="clipG"><rect width="660" height="660" rx="3"/></clipPath><g clip-path="url(#clipG)"><path class="bank" d="${CREEK}" stroke-width="72"/><path class="creek" id="creek" d="${CREEK}" stroke-width="22"/></g>` +
+    [[40, 150, 210, 110], [40, 530, 240, 100], [380, 530, 240, 100], [390, 340, 230, 96], [40, 20, 240, 56]].map((b) => `<rect class="block" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" rx="3"/>`).join('') +
+    '<rect class="road" x="-1" y="462" width="662" height="36"/><rect class="road" x="312" y="-1" width="36" height="662"/><rect class="road" x="-1" y="96" width="313" height="28"/>' +
+    '<path class="dash" d="M0 480H306M354 480H660M330 0V250M330 350V456M330 504V660"/>' +
+    '<ellipse class="pond" id="pond" cx="200" cy="482" rx="62" ry="17"/>' +
+    '<rect class="deck" x="306" y="256" width="48" height="88" rx="2"/><path class="rail" d="M306 258v84M354 258v84"/>' +
+    '<circle cx="575" cy="70" r="21" fill="#DCE5EE" stroke="#7F95AB"/><circle cx="575" cy="70" r="12" fill="#EEF3F8" stroke="#7F95AB"/>' +
+    PITS.map((p) => `<rect class="grate" x="${p.x - 4.5}" y="${p.y - 4.5}" width="9" height="9" rx="1.5"/>`).join('') +
+    LAMPS.concat(CAMS.filter((c) => !c.tower).map((c) => [c.x, c.y])).map((l) => `<circle class="halo" cx="${l[0]}" cy="${l[1]}" r="12"/><circle class="base" cx="${l[0]}" cy="${l[1]}" r="3.5"/>`).join('') +
+    '<text x="330" y="630" transform="rotate(-90 330 630)">CREEK RD</text><text x="585" y="480">MILL ST</text><text x="150" y="110">NORTH ST</text>' +
+    '<text x="470" y="262" transform="rotate(-27 470 262)" style="font-style:italic;fill:#175787">Stony Creek</text><text x="575" y="103">water tower</text>';
+
+  $('#L-video svg').innerHTML =
+    '<rect class="v-sheet" width="660" height="660" rx="3"/>' +
+    CAMS.map((c) => `<path class="cone" d="${wedge(c)}"/>`).join('') +
+    ZONES.map((z) => `<g class="zone" data-zone="${z.id}"><rect class="z" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="3"/><g class="lab"><rect x="${z.x}" y="${z.y - 17}" width="${z.text.length * 5.9 + 12}" height="15" rx="3"/><text x="${z.x + 6}" y="${z.y - 9}">${z.text}</text></g></g>`).join('') +
+    CAMS.map((c) => `<circle class="cam" cx="${c.x}" cy="${c.y}" r="6"/>`).join('');
+
+  // standing parts on the street layer
+  const ground = $('#L-ground');
+  const post = (x, y, cls) => { const d = document.createElement('div'); d.className = 'post ' + cls; d.style.left = x + 'px'; d.style.top = y + 'px'; d.innerHTML = '<i></i><i></i>'; ground.appendChild(d); };
+  for (const p of PITS) post(p.x, p.y, 'down');
+  for (const l of LAMPS) post(l[0], l[1], 'lamp');
+  for (const c of CAMS) post(c.x, c.y, c.tower ? 'tower' : 'cam');
+
+  // ------------------------------------------------------------ assets: a row in the card and a pin on the map
+  const COL = { under: '#3E8DD6', ground: '#175787', video: '#D45BBE' };
+  const ASSETS = [
+    { id: 'pit', layer: 'under', x: 200, y: 482, name: 'Pit SP-07', kind: 'Stormwater pit' },
+    { id: 'trunk', layer: 'under', x: 318, y: 548, name: 'Trunk main', kind: 'Underground', note: '900 mm' },
+    { id: 'bridge', layer: 'ground', x: 330, y: 286, name: 'Creek Rd bridge', kind: 'Bridge' },
+    { id: 'pole', layer: 'ground', x: 354, y: 200, name: 'Pole LP-12', kind: 'Lighting pole', note: 'lit' },
+    { id: 'cam', layer: 'video', x: 354, y: 402, name: 'Pole camera', kind: 'AI video' },
+    { id: 'tower', layer: 'video', x: 575, y: 70, name: 'Tower camera', kind: 'AI video', note: '250 m view' }
+  ];
+  const waysEl = $('#ways');
+  ASSETS.forEach((a, i) => {
+    const row = document.createElement('button');
+    row.type = 'button'; row.className = 'way'; row.style.setProperty('--c', COL[a.layer]);
+    row.innerHTML = `<b>${'ABCDEF'[i]}</b><span><em></em><small></small></span>`;
+    row.querySelector('em').textContent = a.name;
+    waysEl.appendChild(row);
+    const pin = document.createElement('button');
+    pin.type = 'button'; pin.className = 'pin'; pin.style.left = a.x + 'px'; pin.style.top = a.y + 'px';
+    pin.innerHTML = '<span><em></em><small></small></span>';
+    pin.querySelector('em').textContent = a.name;
+    $('#L-' + a.layer).appendChild(pin);
+    a.row = row; a.pin = pin;
+    a.set = (short, long) => { pin.querySelector('small').textContent = short; row.querySelector('small').textContent = a.kind + ' · ' + long; };
+    if (a.note) a.set(a.note, a.note);
+    const hot = (on) => { pin.classList.toggle('hot', on); row.classList.toggle('hot', on); };
+    for (const el of [row, pin]) {
+      el.addEventListener('pointerenter', () => hot(true));
+      el.addEventListener('pointerleave', () => hot(false));
+      el.addEventListener('click', () => { auto = false; const cur = document.querySelector('input[name=layer]:checked').value; setLayer(cur === a.layer ? 'all' : a.layer); if (st.eT < .4) apart(1); });
+    }
+  });
+  const asset = (id) => ASSETS.find((a) => a.id === id);
+
+  // ------------------------------------------------------------ the forecast fan in the stats card
+  const fan = $('#fan'), FW = 444, FH = 70, top = 6, bot = FH - 14;
+  const FX = (t) => 4 + t * (FW - 8), FY = (m) => bot - m / 2.8 * (bot - top);
+  const curve = (M) => { let d = ''; for (let i = 0; i <= 48; i++) { const t = i / 48; d += (i ? 'L' : 'M') + FX(t).toFixed(1) + ' ' + FY(M.level(t)).toFixed(1); } return d; };
+  fan.innerHTML = MEMBERS.map((M) => `<path class="m" d="${curve(M)}"/>`).join('') +
+    `<path class="deck" d="M4 ${FY(DECK).toFixed(1)}H${FW - 4}"/><text x="${FW - 4}" y="${(FY(DECK) + 10).toFixed(1)}" text-anchor="end">bridge deck</text>` +
+    '<path class="area" id="fan-area"/><path class="sel" id="fan-sel"/>' +
+    `<text x="4" y="${FH - 2}">now</text><text x="${FW / 2}" y="${FH - 2}" text-anchor="middle">+6 h</text><text x="${FW - 4}" y="${FH - 2}" text-anchor="end">+12 h</text>`;
+
+  // ------------------------------------------------------------ one member chosen: every layer answers
+  const memberEl = $('#member');
+  const tone = (v) => v < .6 ? '#3E8DD6' : v < .85 ? '#E39B2C' : '#E5484D';
+  function update() {
+    const k = +memberEl.value - 1, M = MEMBERS[k], s = M.s;
+    $('#member-out').textContent = 'Member ' + (k + 1) + ' of 64';
+    memberEl.style.setProperty('--th', ['#E3F0FB', '#9ACBF5', '#3E8DD6', '#175787'][Math.min(3, Math.floor(k / 16))]);
+    let over = 0, sp07 = 0;
+    for (const p of PITS) {
+      const v = clamp(p.base + p.gain * Math.pow(s, .8), 0, 1); if (v > .8) over++; if (p.id === 'SP-07') sp07 = v;
+      const r = document.querySelector(`[data-pit="${p.id}"] .lv`);
+      r.setAttribute('y', (p.y + 8 - 16 * v).toFixed(1)); r.setAttribute('height', (16 * v).toFixed(1)); r.setAttribute('fill', tone(v));
+    }
+    const free = DECK - M.peak;
+    $('#s-rain').innerHTML = Math.round(M.rain) + '<span>mm</span>';
+    $('#s-pits').innerHTML = over + '<span>of 9</span>';
+    $('#s-free').innerHTML = free.toFixed(1) + '<span>m</span>';
+    const d = curve(M);
+    $('#fan-sel').setAttribute('d', d); $('#fan-area').setAttribute('d', d + `L${FX(1).toFixed(1)} ${bot}L${FX(0).toFixed(1)} ${bot}Z`);
+    $('#creek').setAttribute('stroke-width', (20 + 36 * Math.pow(s, 1.2)).toFixed(1));
+    $('#pond').style.opacity = clamp((s - .55) / .25, 0, 1);
+    $('#L-under').style.setProperty('--fd', (3.2 - 2.6 * s).toFixed(2) + 's');
+    let zones = 0;
+    for (const z of ZONES) { const on = s >= z.at; if (on) zones++; document.querySelector(`[data-zone="${z.id}"]`).classList.toggle('on', on); }
+    asset('pit').set(Math.round(sp07 * 100) + '%', Math.round(sp07 * 100) + '% full');
+    asset('bridge').set(free.toFixed(1) + ' m', free.toFixed(1) + ' m freeboard');
+    asset('cam').set(zones ? zones + (zones > 1 ? ' zones' : ' zone') : 'clear', zones ? zones + ' watch ' + (zones > 1 ? 'zones' : 'zone') : 'all clear');
+  }
+  memberEl.addEventListener('input', () => { auto = false; update(); });
+
+  function setLayer(v) {
+    document.querySelectorAll('input[name=layer]').forEach((r) => { r.checked = r.value === v; });
+    document.querySelectorAll('.layer').forEach((l) => l.classList.toggle('dim', v !== 'all' && l.dataset.layer !== v));
+  }
+  document.querySelectorAll('input[name=layer]').forEach((r) => r.addEventListener('change', () => { auto = false; setLayer(r.value); if (r.value !== 'all' && st.eT < .4) apart(1); }));
+
+  // ------------------------------------------------------------ taking the page apart
+  const st = { e: 0, eT: 0, yaw: 0, yawT: 0, tilt: 0, tiltT: 0 };
+  const HERO = { yaw: -24, tilt: 58 };
+  const layers = ['#L-under', '#L-ground', '#L-video'].map($), slots = [...document.querySelectorAll('.slot')];
+  let auto = true, raf = 0, last = 0, vw = 1, vh = 1;
+  function render() {
+    const e = st.e, p = clamp(e / .5, 0, 1), k = p * p * (3 - 2 * p);
+    const yaw = (HERO.yaw + st.yaw) * k, tilt = clamp(HERO.tilt + st.tilt, 12, 82) * k, gap = 190 * e;
+    const sFlat = Math.min((vw - 40) / 1200, (vh - 130) / 700, 1.3), sApart = Math.min((vw - 60) / 1280, (vh - 130) / 860, 1.3);
+    const s = lerp(sFlat, sApart, k);
+    page.style.transform = `translateY(${(lerp(-28, 110 * s, k)).toFixed(1)}px) scale(${s.toFixed(4)}) rotateX(${tilt.toFixed(2)}deg) rotateZ(${yaw.toFixed(2)}deg)`;
+    page.style.setProperty('--e', e.toFixed(3)); page.style.setProperty('--gap', gap.toFixed(1) + 'px');
+    page.style.setProperty('--yaw', yaw.toFixed(2) + 'deg'); page.style.setProperty('--tilt', tilt.toFixed(2) + 'deg');
+    layers.forEach((l, i) => { l.style.transform = `translateZ(${(.1 * (i + 1) + 40 * e + gap * i).toFixed(1)}px)`; });
+    slots.forEach((c, i) => { c.style.transform = `translateZ(${(.1 + e * (18 + 9 * i)).toFixed(1)}px)`; });
+  }
+  function frame(now) {
+    raf = 0;
+    const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now;
+    const a = calm ? 1 : 1 - Math.exp(-dt * 5.5), b = calm ? 1 : 1 - Math.exp(-dt * 10);
+    st.e += (st.eT - st.e) * a; st.yaw += (st.yawT - st.yaw) * b; st.tilt += (st.tiltT - st.tilt) * b;
+    const moving = Math.abs(st.e - st.eT) > 5e-4 || Math.abs(st.yaw - st.yawT) > .01 || Math.abs(st.tilt - st.tiltT) > .01;
+    if (!moving) { st.e = st.eT; st.yaw = st.yawT; st.tilt = st.tiltT; }
+    render();
+    if (moving) need(); else last = 0;
+  }
+  function need() { if (!raf) raf = requestAnimationFrame(frame); }
+  const toggle = $('#toggle');
+  function apart(v) { st.eT = clamp(v, 0, 1); toggle.textContent = st.eT > .2 ? 'Put it back together' : 'Take it apart'; need(); }
+  function together() { st.yawT = 0; st.tiltT = 0; setLayer('all'); apart(0); }
+  toggle.addEventListener('click', () => { auto = false; if (st.eT > .2) together(); else apart(1); });
+  addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (document.activeElement) document.activeElement.blur(); together(); } });
+
+  const INTERACTIVE = 'input,button,label,a,.slot';
+  let turning = false, px = 0, py = 0, moved = 0;
+  stage.addEventListener('pointerdown', (ev) => {
+    auto = false;
+    if (ev.target.closest && ev.target.closest(INTERACTIVE)) return;
+    ev.preventDefault(); turning = true; moved = 0; px = ev.clientX; py = ev.clientY;
+    stage.setPointerCapture(ev.pointerId); stage.classList.add('turning');
+  });
+  stage.addEventListener('pointermove', (ev) => {
+    if (!turning) return;
+    const dx = ev.clientX - px, dy = ev.clientY - py; px = ev.clientX; py = ev.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 4 && st.eT < .5) apart(.6);
+    st.yawT = clamp(st.yawT - dx * .3, -70, 100); st.tiltT = clamp(st.tiltT - dy * .25, -40, 22);
+    need();
+  });
+  const end = () => { turning = false; stage.classList.remove('turning'); };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  addEventListener('wheel', (ev) => { ev.preventDefault(); auto = false; apart(st.eT + (ev.deltaMode === 1 ? ev.deltaY * 30 : ev.deltaY) * .0011); }, { passive: false });
+  addEventListener('resize', () => { vw = innerWidth; vh = innerHeight; need(); });
+
+  vw = innerWidth; vh = innerHeight; update(); render();
+  if (calm) { st.e = st.eT = 1; apart(1); render(); }
+  else setTimeout(() => { if (auto) apart(1); }, 700);
+})();
+</script>
+</body>
+</html>
