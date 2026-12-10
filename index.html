@@ -272,7 +272,12 @@ body{font-family:"Poppins",system-ui,sans-serif;color:var(--ink);-webkit-font-sm
 #camlink i{width:8px;height:8px;border-radius:50%;background:var(--pink);flex:none;animation:livedot 1.6s ease-in-out infinite}
 #camlink small{font:400 11px/1.2 "IBM Plex Mono",monospace;color:#BFD6EC}
 #camlink:hover,#camlink:focus-visible{background:var(--light);outline:none}
-@media (max-width:560px){#camlink small{display:none}}
+#camlink2{position:fixed;left:14px;top:0;transform:translateY(calc(100vh - 96px));z-index:50;display:flex;align-items:center;gap:8px;padding:9px 15px 10px;border-radius:999px;background:var(--dark);color:#fff;font:600 13px/1.2 "Poppins",system-ui,sans-serif;text-decoration:none;box-shadow:0 10px 22px -8px rgba(23,87,135,.9);animation:fadein 1s 1.05s both}
+#camlink2 i{width:8px;height:8px;border-radius:50%;background:var(--amber);flex:none;animation:livedot 1.6s .8s ease-in-out infinite}
+#camlink2 small{font:400 11px/1.2 "IBM Plex Mono",monospace;color:#BFD6EC}
+#camlink2:hover,#camlink2:focus-visible{background:var(--light);outline:none}
+#camlink2.compact small{display:none}
+@media (max-width:560px){#camlink small,#camlink2 small{display:none}}
 #bar{position:fixed;left:0;right:0;bottom:22px;display:flex;justify-content:center;align-items:center;pointer-events:none;z-index:3}
 #toggle{pointer-events:auto;appearance:none;border:0;border-radius:999px;padding:12px 22px 13px;min-width:206px;background:var(--light);color:#fff;font:600 14px/1 "Poppins",sans-serif;cursor:pointer;box-shadow:0 10px 24px -8px rgba(62,141,214,.9)}
 #toggle:hover{background:#2F7BC2}
@@ -681,12 +686,18 @@ body{font-family:"Poppins",system-ui,sans-serif;color:var(--ink);-webkit-font-sm
 })();
 </script>
 <a id="camlink" href="https://claude.ai/artifact/8HiZN218BjTq2KkgmU1fE6" target="_blank" rel="noopener" title="Opens the Meridian Gardiners Creek camera page"><i></i>Camera view: Gardiners Creek &#8599;<small>real stills, Ashburton</small></a>
+<a id="camlink2" href="https://claude.ai/artifact/6Jou87uqsjmCkpcnR1Nwrf" target="_blank" rel="noopener" title="Opens the simulated Ferntree Gully Rd Bridge view, made from one site photo"><i></i>Camera view: Ferntree Gully Rd &#8599;<small>simulated from a site photo</small></a>
 <script>
 (()=>{const b=document.getElementById('camlink'),s=document.getElementById('sheet');if(!b||!s)return;let px=-1,py=-1;
   // keep the button just under the bottom-left corner of the base plate, and always on screen
   const place=()=>{requestAnimationFrame(place);const r=s.getBoundingClientRect(),h=b.offsetHeight,w=b.offsetWidth;
-    const x=Math.round(Math.max(8,Math.min(innerWidth-w-8,r.left+14))),y=Math.round(Math.max(8,Math.min(innerHeight-h-8,r.bottom+8)));
-    if(x!==px||y!==py){px=x;py=y;b.style.left=x+'px';b.style.transform='translateY('+y+'px)'}};
+    const x=Math.round(Math.max(8,Math.min(innerWidth-w-8,r.left+14)));let y=Math.round(Math.max(8,Math.min(innerHeight-h-8,r.bottom+8)));
+    const tb=document.getElementById('toggle').getBoundingClientRect();if(x+w>tb.left-12&&x<tb.right+12&&y+h>tb.top-4&&y<tb.bottom+4)y=Math.round(tb.top-h-8);   // clear the centre controls
+    if(x!==px||y!==py){px=x;py=y;b.style.left=x+'px';b.style.transform='translateY('+y+'px)';
+      const c=document.getElementById('camlink2');if(c){const x2=x+w+8;   // second button sits beside the first, or above it when it would run into the screen edge or the centre controls
+        const t=document.getElementById('bar').querySelector('#toggle').getBoundingClientRect(),lim=(y+h>t.top-4&&y<t.bottom+4)?t.left-12:innerWidth-8;
+        if(x2+c.offsetWidth>lim){const y2=y-h-6;c.style.left=x+'px';c.style.transform='translateY('+y2+'px)';
+          c.classList.remove('compact');if(y2+h>t.top-4&&x+c.offsetWidth>t.left-12)c.classList.add('compact')}else{c.classList.remove('compact');c.style.left=x2+'px';c.style.transform='translateY('+y+'px)'}}}};
   place()})();
 </script>
 </body>
